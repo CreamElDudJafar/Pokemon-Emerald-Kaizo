@@ -378,7 +378,7 @@ static void UNUSED ClearAllDaycareData(struct DayCare *daycare)
 // Determines what the species of an Egg would be based on the given species.
 // It determines this by working backwards through the evolution chain of the
 // given species.
-static u16 GetEggSpecies(u16 species)
+u16 GetEggSpecies(u16 species)
 {
     int i, j, k;
     bool8 found;
@@ -1295,4 +1295,20 @@ void ChooseSendDaycareMon(void)
 {
     ChooseMonForDaycare();
     gMain.savedCallback = CB2_ReturnToField;
+}
+
+u8 GetEggMovesSpecies(u16 species, u16 *eggMoves)
+{
+    u16 i;
+    u8 count = 0;
+    for (i = 0; i < ARRAY_COUNT(gEggMoves); i++)
+        if (gEggMoves[i] == species + EGG_MOVES_SPECIES_OFFSET)
+            break;
+    for (i++; i < ARRAY_COUNT(gEggMoves) && count < EGG_MOVES_ARRAY_COUNT; i++)
+    {
+        if (gEggMoves[i] >= EGG_MOVES_SPECIES_OFFSET)
+            break;
+        eggMoves[count++] = gEggMoves[i];
+    }
+    return count;
 }

@@ -9,6 +9,11 @@
 #include "overworld.h"
 #include "palette.h"
 #include "pokedex_area_screen.h"
+#include "pokedex_plus_hgss.h"
+#ifdef POKEDEX_PLUS_HGSS
+#include "pokedex.h"
+#include "pokemon.h"
+#endif
 #include "region_map.h"
 #include "roamer.h"
 #include "sound.h"
@@ -110,7 +115,9 @@ static void DestroyAreaScreenSprites(void);
 static const u32 sAreaGlow_Pal[] = INCGFX_U32("graphics/pokedex/area_glow.png", ".gbapal");
 static const u32 sAreaGlow_Gfx[] = INCGFX_U32("graphics/pokedex/area_glow.png", ".4bpp.lz");
 
+#ifndef POKEDEX_PLUS_HGSS
 static const u16 sSpeciesHiddenFromAreaScreen[] = { SPECIES_WYNAUT };
+#endif
 
 static const mapsec_u16_t sMovingRegionMapSections[3] =
 {
@@ -257,11 +264,13 @@ static void FindMapsWithMon(u16 species)
 
         // Check if this species should be hidden from the area map.
         // This only applies to Wynaut, to hide the encounters on Mirage Island.
+#ifndef POKEDEX_PLUS_HGSS
         for (i = 0; i < ARRAY_COUNT(sSpeciesHiddenFromAreaScreen); i++)
         {
             if (sSpeciesHiddenFromAreaScreen[i] == species)
                 return;
         }
+#endif
 
         // Add Pokémon with special encounter circumstances (i.e. not listed
         // in the regular wild encounter table) to the area map.
@@ -391,7 +400,7 @@ static bool8 MapHasSpecies(const struct WildPokemonHeader *info, u16 species)
         return TRUE;
 // When searching the fishing encounters, this incorrectly uses the size of the land encounters.
 // As a result it's reading out of bounds of the fishing encounters tables.
-#ifdef BUGFIX
+#if defined(BUGFIX) || defined(POKEDEX_PLUS_HGSS)
     if (MonListHasSpecies(info->fishingMonsInfo, species, FISH_WILD_COUNT))
 #else
     if (MonListHasSpecies(info->fishingMonsInfo, species, LAND_WILD_COUNT))
@@ -671,8 +680,22 @@ static void Task_HandlePokedexAreaScreenInput(u8 taskId)
             gTasks[taskId].data[1] = 1;
             PlaySE(SE_PC_OFF);
         }
+#ifdef POKEDEX_PLUS_HGSS
+        else if (JOY_NEW(DPAD_LEFT) || (JOY_NEW(L_BUTTON) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
+        {
+            gTasks[taskId].data[1] = 1;
+            PlaySE(SE_DEX_PAGE);
+        }
+#endif
         else if (JOY_NEW(DPAD_RIGHT) || (JOY_NEW(R_BUTTON) && gSaveBlock2Ptr->optionsButtonMode == OPTIONS_BUTTON_MODE_LR))
         {
+#ifdef POKEDEX_PLUS_HGSS
+            if (!GetSetPokedexFlag(SpeciesToNationalPokedexNum(sPokedexAreaScreen->species), FLAG_GET_CAUGHT))
+            {
+                PlaySE(SE_FAILURE);
+                return;
+            }
+#endif
             gTasks[taskId].data[1] = 2;
             PlaySE(SE_DEX_PAGE);
         }

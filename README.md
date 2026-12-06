@@ -20,4 +20,5 @@ The default build is **Emerald Kaizo 1.1**, with a bunch of quality of life feat
 - CyanSixFour, for creating the community quality of life patches.
 - [pret](https://github.com/pret), for the original [pokeemerald](https://github.com/pret/pokeemerald) decompilation of Pokémon Emerald, and their wiki.
 - CreamElDudJafar, for creating the title screen and adding the game name to the hall of fame card.
+- TheXaman for the Pokedex plus upgrade
 - The pChal Discord community, for playtesting the patches and helping with the changes I originally missed.
