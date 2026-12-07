@@ -3861,6 +3861,9 @@ static void SpriteCB_StatBarsBg(struct Sprite *sprite)
 #define tSkipCry         data[3]
 #define tMonSpriteId     data[4]
 #define tTrainerSpriteId data[5]
+#define tShinyPreview    data[6]
+
+static const u8 sText_InfoShinyHint[] = _("SEL: SHINY");
 
 static u8 LoadInfoScreen(struct PokedexListItem *item, u8 monSpriteId)
 {
@@ -3902,6 +3905,38 @@ static u8 StartInfoScreenScroll(struct PokedexListItem *item, u8 taskId)
     gTasks[taskId].tBgLoaded = FALSE;
     gTasks[taskId].tSkipCry = FALSE;
     return taskId;
+}
+
+static bool8 SetInfoMonPreviewPalette(u8 taskId, bool8 shiny)
+{
+    u16 spriteId = gTasks[taskId].tMonSpriteId;
+    u16 species = NationalPokedexNumToSpeciesHGSS(sPokedexListItem->dexNum);
+    const u32 *palette;
+
+    if (spriteId >= MAX_SPRITES || !gSprites[spriteId].inUse || species == SPECIES_NONE || species > NUM_SPECIES)
+        return FALSE;
+
+    palette = shiny ? gMonShinyPaletteTable[species].data : gMonPaletteTable[species].data;
+    LoadCompressedPalette(palette, OBJ_PLTT_ID(gSprites[spriteId].oam.paletteNum), PLTT_SIZE_4BPP);
+    return TRUE;
+}
+
+static void DrawInfoShinySymbol(bool8 shiny)
+{
+    static const u8 widths[] = {1, 3, 3, 5, 9, 5, 3, 3, 1};
+    static const u8 innerWidths[] = {0, 0, 1, 3, 5, 3, 1, 0, 0};
+    u8 i;
+
+    FillWindowPixelRect(WIN_INFO, PIXEL_FILL(0), 88, 24, 9, 9);
+    if (shiny)
+    {
+        for (i = 0; i < ARRAY_COUNT(widths); i++)
+        {
+            FillWindowPixelRect(WIN_INFO, TEXT_DYNAMIC_COLOR_6, 92 - widths[i] / 2, 24 + i, widths[i], 1);
+            if (innerWidths[i] != 0)
+                FillWindowPixelRect(WIN_INFO, TEXT_DYNAMIC_COLOR_5, 92 - innerWidths[i] / 2, 24 + i, innerWidths[i], 1);
+        }
+    }
 }
 
 static void Task_LoadInfoScreen(u8 taskId)
@@ -3953,6 +3988,8 @@ static void Task_LoadInfoScreen(u8 taskId)
         PrintMonInfo(sPokedexListItem->dexNum, sPokedexView->dexMode == DEX_MODE_HOENN ? FALSE : TRUE, sPokedexListItem->owned, 0);
         if (!sPokedexListItem->owned)
             LoadPalette(gPlttBufferUnfaded + 1, BG_PLTT_ID(3) + 1, PLTT_SIZEOF(16 - 1));
+        gTasks[taskId].tShinyPreview = FALSE;
+        PrintInfoScreenTextSmall(sText_InfoShinyHint, 86, 78);
         CopyWindowToVram(WIN_INFO, COPYWIN_FULL);
         CopyBgTilemapBufferToVram(1);
         CopyBgTilemapBufferToVram(2);
@@ -3966,6 +4003,7 @@ static void Task_LoadInfoScreen(u8 taskId)
             if ((u16)gTasks[taskId].tMonSpriteId < MAX_SPRITES)
                 gSprites[gTasks[taskId].tMonSpriteId].oam.priority = 0;
         }
+        SetInfoMonPreviewPalette(taskId, FALSE);
         gMain.state++;
         break;
     case 6:
@@ -4057,6 +4095,19 @@ static void Task_HandleInfoScreenInput(u8 taskId)
         sPokedexView->screenSwitchState = 1;
         gTasks[taskId].func = Task_SwitchScreensFromInfoScreen;
         PlaySE(SE_PIN);
+        return;
+    }
+    if (JOY_NEW(SELECT_BUTTON))
+    {
+        bool8 shiny = !gTasks[taskId].tShinyPreview;
+
+        if (SetInfoMonPreviewPalette(taskId, shiny))
+        {
+            gTasks[taskId].tShinyPreview = shiny;
+            DrawInfoShinySymbol(shiny);
+            CopyWindowRectToVram(WIN_INFO, COPYWIN_GFX, 11, 3, 2, 2);
+            PlaySE(SE_SELECT);
+        }
     }
 
 }
@@ -4105,6 +4156,7 @@ static void Task_ExitInfoScreen(u8 taskId)
 }
 
 #undef tMonSpriteId
+#undef tShinyPreview
 
 //************************************
 //*                                  *
